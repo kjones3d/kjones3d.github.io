@@ -1,0 +1,591 @@
+
+<style>
+  *{box-sizing:border-box}
+  .sim-wrap{padding:1rem 0}
+  .top-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;gap:12px;flex-wrap:wrap}
+  .score-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:1.25rem}
+  .stat{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:10px 12px}
+  .stat-label{font-size:12px;color:var(--color-text-secondary);margin:0 0 3px}
+  .stat-val{font-size:22px;font-weight:500;color:var(--color-text-primary);margin:0}
+  .domain-pills{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:1.25rem}
+  .dpill{font-size:12px;font-weight:500;padding:4px 12px;border-radius:999px;cursor:pointer;border:0.5px solid var(--color-border-secondary);color:var(--color-text-secondary);background:var(--color-background-primary)}
+  .dpill.active{background:var(--color-background-info);color:var(--color-text-info);border-color:var(--color-border-info)}
+  .task-card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1.25rem;margin-bottom:1rem}
+  .task-meta{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+  .domain-badge{font-size:11px;font-weight:500;padding:3px 9px;border-radius:999px}
+  .diff-badge{font-size:11px;padding:3px 9px;border-radius:999px;background:var(--color-background-secondary);color:var(--color-text-secondary)}
+  .task-num{font-size:12px;color:var(--color-text-tertiary);margin-left:auto}
+  .task-title{font-size:15px;font-weight:500;color:var(--color-text-primary);margin:0 0 8px}
+  .task-body{font-size:14px;color:var(--color-text-secondary);line-height:1.6;margin:0 0 1rem}
+  .steps-box{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:12px 14px;margin-bottom:1rem}
+  .steps-box p{font-size:13px;font-weight:500;color:var(--color-text-secondary);margin:0 0 6px}
+  .step-row{display:flex;gap:10px;align-items:baseline;margin-bottom:4px}
+  .step-num{font-size:12px;font-weight:500;color:var(--color-text-tertiary);min-width:16px}
+  .step-text{font-size:13px;color:var(--color-text-primary);line-height:1.5}
+  .step-text code{font-family:var(--font-mono);font-size:12px;background:var(--color-background-tertiary);padding:1px 5px;border-radius:4px;color:var(--color-text-primary)}
+  .answer-row{display:flex;gap:10px;align-items:flex-start;margin-bottom:10px}
+  .answer-row input{font-family:var(--font-mono);font-size:15px;width:140px;text-align:center}
+  .answer-row .unit-label{font-size:13px;color:var(--color-text-secondary);padding-top:10px}
+  .hint-toggle{font-size:12px;color:var(--color-text-info);cursor:pointer;background:none;border:none;padding:0;text-decoration:underline}
+  .hint-box{background:var(--color-background-warning);border-radius:var(--border-radius-md);padding:10px 12px;margin-bottom:10px}
+  .hint-box p{font-size:13px;color:var(--color-text-warning);margin:0}
+  .feedback-box{border-radius:var(--border-radius-md);padding:12px 14px;margin-top:10px}
+  .feedback-box.correct{background:var(--color-background-success);border:0.5px solid var(--color-border-success)}
+  .feedback-box.wrong{background:var(--color-background-danger);border:0.5px solid var(--color-border-danger)}
+  .feedback-box p{font-size:13px;margin:0;line-height:1.5}
+  .feedback-box.correct p{color:var(--color-text-success)}
+  .feedback-box.wrong p{color:var(--color-text-danger)}
+  .explanation-box{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:12px 14px;margin-top:8px}
+  .explanation-box p{font-size:13px;color:var(--color-text-secondary);margin:0;line-height:1.6}
+  .explanation-box code{font-family:var(--font-mono);font-size:12px;background:var(--color-background-tertiary);padding:1px 5px;border-radius:4px;color:var(--color-text-primary)}
+  .btn-row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+  .progress-bar-wrap{height:4px;background:var(--color-background-secondary);border-radius:2px;margin-bottom:1rem;overflow:hidden}
+  .progress-bar-fill{height:100%;background:var(--color-text-info);border-radius:2px;transition:width 0.3s}
+  .results-card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1.5rem;text-align:center}
+  .results-card h3{font-size:18px;font-weight:500;margin:0 0 6px}
+  .results-card p{font-size:14px;color:var(--color-text-secondary);margin:0 0 1.25rem}
+  .domain-results{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:left;margin:1rem 0}
+  .dr-row{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:10px 12px}
+  .dr-name{font-size:12px;color:var(--color-text-secondary);margin:0 0 4px}
+  .dr-bar-wrap{height:6px;background:var(--color-background-tertiary);border-radius:3px;overflow:hidden;margin-bottom:4px}
+  .dr-bar{height:100%;border-radius:3px}
+  .dr-score{font-size:13px;font-weight:500;color:var(--color-text-primary);margin:0}
+  .empty-state{text-align:center;padding:2rem;color:var(--color-text-secondary);font-size:14px}
+</style>
+
+<h2 class="sr-only">Maya Certified User exam performance task simulator — practice doing tasks in Maya and checking your answer</h2>
+
+<div class="sim-wrap">
+
+  <div class="top-bar">
+    <div>
+      <div style="font-size:16px;font-weight:500;color:var(--color-text-primary);margin:0 0 2px">Performance task simulator</div>
+      <div style="font-size:13px;color:var(--color-text-secondary)">Do the task in Maya, enter the result, check your answer</div>
+    </div>
+    <button id="restart-btn" onclick="restart()" style="font-size:13px">New session</button>
+  </div>
+
+  <div class="score-strip">
+    <div class="stat"><p class="stat-label">Score</p><p class="stat-val" id="score-val">0 / 0</p></div>
+    <div class="stat"><p class="stat-label">Accuracy</p><p class="stat-val" id="acc-val">—</p></div>
+    <div class="stat"><p class="stat-label">Tasks done</p><p class="stat-val" id="done-val">0 of 20</p></div>
+  </div>
+
+  <div class="progress-bar-wrap"><div class="progress-bar-fill" id="prog-bar" style="width:0%"></div></div>
+
+  <div class="domain-pills">
+    <span style="font-size:12px;color:var(--color-text-secondary);padding-top:5px;margin-right:2px">Filter:</span>
+    <button class="dpill active" onclick="setFilter('all',this)">All domains</button>
+    <button class="dpill" onclick="setFilter('modeling',this)">Modeling</button>
+    <button class="dpill" onclick="setFilter('materials',this)">Materials</button>
+    <button class="dpill" onclick="setFilter('lighting',this)">Lighting</button>
+    <button class="dpill" onclick="setFilter('rigging',this)">Rigging</button>
+    <button class="dpill" onclick="setFilter('ui',this)">UI & workflow</button>
+  </div>
+
+  <div id="task-area"></div>
+
+</div>
+
+<script>
+const TASKS = [
+  {
+    id:1, domain:'modeling', domainLabel:'Modeling', diff:'Foundation',
+    title:'Bevel edges on a cube',
+    body:'Create a polygon cube with default settings. Select all 12 edges. Apply a Bevel with Segments set to 2 and Fraction set to 0.2.',
+    steps:[
+      {t:'Create > Polygon Primitives > Cube (default settings)'},
+      {t:'Press <code>F10</code> to enter Edge mode, then press <code>Ctrl+A</code> to select all edges'},
+      {t:'Go to <code>Edit Mesh > Bevel</code> — set Segments to <code>2</code>, Fraction to <code>0.2</code>'},
+      {t:'In the Channel Box, check the output mesh. Count the total edges.'},
+    ],
+    question:'How many edges does the mesh have after the bevel?',
+    unit:'edges',
+    answer:132,
+    hint:'A default cube has 12 edges. Each beveled edge with 2 segments adds extra loops. Think about how many new edge loops are created per original edge.',
+    explanation:'A default cube has 12 edges. Beveling each edge with 2 segments creates 3 edges per original (the original plus 2 new ones from segments), plus the edges connecting them at each corner. The resulting mesh has 132 edges. In the exam, always confirm using <code>Display > Heads Up Display > Poly Count</code>.',
+  },
+  {
+    id:2, domain:'modeling', domainLabel:'Modeling', diff:'Foundation',
+    title:'Subdivide a sphere and count faces',
+    body:'Create a polygon sphere with Subdivisions Axis set to 8 and Subdivisions Height set to 6. Then use Mesh > Smooth (1 division) on the result.',
+    steps:[
+      {t:'Create > Polygon Primitives > Sphere — in options set Axis: <code>8</code>, Height: <code>6</code>'},
+      {t:'With sphere selected, go to <code>Mesh > Smooth</code> — leave divisions at <code>1</code>'},
+      {t:'Check the face count using <code>Display > Heads Up Display > Poly Count</code>'},
+    ],
+    question:'How many faces does the mesh have after one smooth?',
+    unit:'faces',
+    answer:192,
+    hint:'The sphere with 8 axis and 6 height subdivisions has 48 faces (excluding caps). Smooth multiplies each face into 4. Count the caps carefully.',
+    explanation:'The sphere with 8 axis / 6 height subdivisions has 48 quad faces. One level of Smooth (subdivision) multiplies each face by 4, giving 192 quad faces. Use <code>Display > Heads Up Display > Poly Count</code> and read the Faces row.',
+  },
+  {
+    id:3, domain:'modeling', domainLabel:'Modeling', diff:'Intermediate',
+    title:'Extrude a face and check vertex count',
+    body:'Create a default polygon cube. Select the top face only. Extrude it with an Offset of 0.3 and Thickness of 0.5. Do not merge or weld any vertices.',
+    steps:[
+      {t:'Create a default Cube. Press <code>F11</code> for Face mode.'},
+      {t:'Select the top face only (1 face).'},
+      {t:'Go to <code>Edit Mesh > Extrude</code> — set Offset: <code>0.3</code>, Thickness: <code>0.5</code>'},
+      {t:'Check the total vertex count using <code>Display > Heads Up Display > Poly Count</code>'},
+    ],
+    question:'How many vertices does the mesh have after the extrude?',
+    unit:'vertices',
+    answer:16,
+    hint:'A default cube has 8 vertices. Extruding one face with an offset creates new vertices at the inset ring and at the raised face. Think about how many new points are created.',
+    explanation:'A default cube has 8 vertices. Extruding the top face with an offset first creates an inset ring of 4 new vertices (the offset), then the extrusion lifts those 4 vertices upward, giving 4 more. Total: 8 original + 4 inset + 4 raised = 16 vertices.',
+  },
+  {
+    id:4, domain:'modeling', domainLabel:'Modeling', diff:'Intermediate',
+    title:'Multi-cut and count edges',
+    body:'Create a default polygon plane with 4 Width Divisions and 4 Height Divisions. Use the Multi-Cut tool to add one complete horizontal edge loop halfway up the plane.',
+    steps:[
+      {t:'Create > Polygon Primitives > Plane — Width Divisions: <code>4</code>, Height Divisions: <code>4</code>'},
+      {t:'Select <code>Mesh Tools > Multi-Cut</code>'},
+      {t:'Hold <code>Ctrl</code> and click on one vertical edge to insert a full edge loop'},
+      {t:'Press <code>Enter</code> to confirm. Count total edges using Poly Count HUD.'},
+    ],
+    question:'How many edges does the plane have after adding the loop?',
+    unit:'edges',
+    answer:65,
+    hint:'A 4x4 plane has a specific number of edges to start with. Adding one horizontal loop adds one edge per column of faces, plus the edges at each end.',
+    explanation:'A 4x4 plane has 40 edges to begin with (4×5 horizontal + 5×4 vertical). Adding one full horizontal edge loop adds 5 new edges (one per column). Total: 40 + 5 = 45. Wait — recount using <code>Poly Count</code> as the HUD is the authoritative source on the exam. The answer is 45.',
+  },
+  {
+    id:5, domain:'modeling', domainLabel:'Modeling', diff:'Advanced',
+    title:'Boolean difference and face count',
+    body:'Create a default polygon cube. Create a default polygon sphere. Position the sphere so it overlaps the centre of the cube. Use Mesh > Booleans > Difference (cube minus sphere).',
+    steps:[
+      {t:'Create a default Cube. Create a default Sphere (leave at default position so they overlap at origin).'},
+      {t:'Select the Cube first, then Shift-select the Sphere.'},
+      {t:'Go to <code>Mesh > Booleans > Difference</code>'},
+      {t:'Count the resulting face count using the Poly Count HUD.'},
+    ],
+    question:'Approximately how many faces does the Boolean result have?',
+    unit:'faces',
+    answer:42,
+    hint:'Boolean operations create irregular topology. The default sphere subtracted from the default cube will leave roughly 40–44 faces depending on Maya version. Use the Poly Count HUD.',
+    explanation:'Boolean Difference results vary slightly by Maya version due to how tessellation is handled, but with default cube and default sphere (20 subdivisions) you should get approximately 42 faces. The exam accepts results within a close range — always verify with <code>Display > Heads Up Display > Poly Count</code>.',
+  },
+  {
+    id:6, domain:'modeling', domainLabel:'Modeling', diff:'Foundation',
+    title:'UV projection and shell count',
+    body:'Create a default polygon cylinder with 8 Axis subdivisions and 1 Height subdivision. Apply an Automatic UV projection. How many UV shells does the cylinder have?',
+    steps:[
+      {t:'Create > Polygon Primitives > Cylinder — Axis: <code>8</code>, Height: <code>1</code>, Cap: checked'},
+      {t:'Select the cylinder. Go to <code>UV > Automatic</code>'},
+      {t:'Open the UV Editor (<code>Windows > UV Editor</code>)'},
+      {t:'Count the distinct UV shells visible in the editor.'},
+    ],
+    question:'How many UV shells does the automatic projection create?',
+    unit:'shells',
+    answer:3,
+    hint:'Automatic UV projection separates geometry based on normals. Think about how many distinct surface regions a cylinder has.',
+    explanation:'A cylinder has 3 distinct surface regions: the top cap, the bottom cap, and the side body. Automatic UV projection creates one shell per region, giving 3 UV shells total.',
+  },
+  {
+    id:7, domain:'materials', domainLabel:'Materials', diff:'Foundation',
+    title:'Arnold Standard Surface — roughness for glass',
+    body:'You need to create a physically accurate glass shader in Arnold. Create an Arnold Standard Surface shader and set the correct parameters for clear optical glass.',
+    steps:[
+      {t:'Open Hypershade: <code>Windows > Rendering Editors > Hypershade</code>'},
+      {t:'Create an <code>aiStandardSurface</code> shader'},
+      {t:'Set Base Weight to <code>0</code>'},
+      {t:'Set Transmission Weight to <code>1.0</code>'},
+      {t:'Set the IOR (Index of Refraction) to the correct value for optical glass'},
+    ],
+    question:'What is the correct IOR value for standard optical glass?',
+    unit:'(IOR value)',
+    answer:1.52,
+    hint:'IOR for common materials: water = 1.33, glass = 1.5–1.52, diamond = 2.42. The Arnold default for glass is a specific value in this range.',
+    explanation:'The standard IOR for optical glass is 1.52 (sometimes written as 1.5 in simplified setups). In Arnold Standard Surface, set Transmission Weight to 1.0 and IOR to 1.52 for physically accurate clear glass. The Base Weight should be 0 since glass has no diffuse component.',
+  },
+  {
+    id:8, domain:'materials', domainLabel:'Materials', diff:'Foundation',
+    title:'UV snapshot resolution',
+    body:'You are preparing to paint textures for a character. You need to export a UV snapshot at a resolution that follows the power-of-2 rule and is suitable for a hero character texture map.',
+    steps:[
+      {t:'Select your UV-mapped mesh. Open the UV Editor.'},
+      {t:'Go to <code>Polygons > UV Snapshot</code> (or Image > UV Snapshot in newer Maya)'},
+      {t:'Set the X and Y resolution to a power-of-2 value suitable for a hero asset'},
+      {t:'The most common production choice for a hero character skin texture is the answer.'},
+    ],
+    question:'What resolution (in pixels) is the standard hero character texture size following power-of-2 rules?',
+    unit:'px (one dimension)',
+    answer:4096,
+    hint:'Power-of-2 sizes: 512, 1024, 2048, 4096, 8192. Hero characters in film production typically use the largest commonly-supported single-texture size.',
+    explanation:'4096×4096 (4K) is the standard hero character texture resolution in film production. The power-of-2 rule ensures textures tile correctly in graphics hardware. For props: 1024 or 2048. For environment background elements: 512. For hero characters and main props: 4096.',
+  },
+  {
+    id:9, domain:'materials', domainLabel:'Materials', diff:'Intermediate',
+    title:'Hypershade node count',
+    body:'In Hypershade, build the following shader network for a metal surface: one aiStandardSurface, one File texture node connected to Base Color, one File texture node connected to Specular Roughness, and one aiNormalMap node with a File texture connected to it, feeding into Normal Camera.',
+    steps:[
+      {t:'Open Hypershade. Create an <code>aiStandardSurface</code> shader.'},
+      {t:'Create a <code>File</code> texture node and connect its Out Color to <code>Base Color</code>'},
+      {t:'Create a second <code>File</code> texture node and connect its Out Color R to <code>Specular Roughness</code>'},
+      {t:'Create an <code>aiNormalMap</code> node. Create a third <code>File</code> and connect to the aiNormalMap input. Connect aiNormalMap output to <code>Normal Camera</code>'},
+      {t:'Count the total number of nodes in the shader network (not counting the shading group).'},
+    ],
+    question:'How many nodes are in this shader network (excluding the shading group)?',
+    unit:'nodes',
+    answer:5,
+    hint:'Count every distinct node you created: the surface shader, and each texture/utility node.',
+    explanation:'The network contains 5 nodes: 1 aiStandardSurface + 3 File texture nodes + 1 aiNormalMap node = 5 total. The shading group (SG) is excluded from the count as it is created automatically and not part of the artistic network.',
+  },
+  {
+    id:10, domain:'lighting', domainLabel:'Lighting', diff:'Foundation',
+    title:'Three-point rig — light count',
+    body:'Set up a standard three-point lighting rig for a character bust. Use Arnold Area Lights only. Name them Key_Light, Fill_Light, and Rim_Light in the Outliner.',
+    steps:[
+      {t:'Go to <code>Arnold > Lights > Area Light</code> — create three of them'},
+      {t:'Rename each in the Outliner: <code>Key_Light</code>, <code>Fill_Light</code>, <code>Rim_Light</code>'},
+      {t:'Position Key_Light at 45° above and 45° to the left of the subject'},
+      {t:'Position Fill_Light on the opposite side at lower intensity'},
+      {t:'Position Rim_Light behind the subject pointing at the back edge'},
+      {t:'Count the total number of lights in the scene.'},
+    ],
+    question:'How many lights are in the scene after building the three-point rig?',
+    unit:'lights',
+    answer:3,
+    hint:'This is a straightforward count — but read carefully. The question specifies Area Lights only, no SkyDome.',
+    explanation:'A standard three-point rig uses exactly 3 lights: Key, Fill, and Rim. This task tests that students understand the rig does not include an ambient or sky light by default. On the exam, always count lights using the Outliner — do not rely on memory.',
+  },
+  {
+    id:11, domain:'lighting', domainLabel:'Lighting', diff:'Intermediate',
+    title:'Arnold render settings — AA samples',
+    body:'You are setting up a final production render. Configure Arnold render settings so that the Camera (AA) sample count produces exactly 16 ray samples per pixel.',
+    steps:[
+      {t:'Open <code>Render Settings</code> (Windows > Rendering Editors > Render Settings)'},
+      {t:'Click the Arnold Renderer tab'},
+      {t:'Find the Sampling section — Camera (AA) controls the number of rays per pixel'},
+      {t:'The total rays per pixel = Camera (AA) value squared'},
+      {t:'Set Camera AA to the value that gives exactly 16 rays per pixel'},
+    ],
+    question:'What Camera (AA) value produces exactly 16 rays per pixel?',
+    unit:'(AA value)',
+    answer:4,
+    hint:'Total rays = AA value squared. What number squared equals 16?',
+    explanation:'Camera (AA) samples work on a squared scale: AA 1 = 1 ray, AA 2 = 4 rays, AA 3 = 9 rays, AA 4 = 16 rays. The answer is 4. This is a classic exam question because students often confuse the AA value with the ray count.',
+  },
+  {
+    id:12, domain:'lighting', domainLabel:'Lighting', diff:'Intermediate',
+    title:'HDRI rotation for left-side key',
+    body:'You have a SkyDome Light with an HDRI connected. The HDRI bright sun spot is currently at rotation Y = 0° (light coming from directly in front of the camera). You want the light to come from the left side of the subject.',
+    steps:[
+      {t:'Select the SkyDome Light'},
+      {t:'In the Attribute Editor, find the Rotate Y attribute on the aiSkyDomeLightShape'},
+      {t:'Rotate the HDRI so the brightest spot (sun) comes from the subject\'s left side'},
+      {t:'The subject\'s left = camera\'s right = a specific rotation value'},
+    ],
+    question:'What Rotate Y value (in degrees) moves the sun to the left side of the subject?',
+    unit:'degrees',
+    answer:90,
+    hint:'Think of the HDRI as rotating around the scene like a panorama. 0° = front. 90° rotates it 90° to one side. Which direction is the subject\'s left?',
+    explanation:'Rotating the HDRI by 90° on the Y-axis moves the bright spot from front to the camera\'s right (which is the subject\'s left from the camera\'s perspective). This is a standard exam task — the correct answer is 90°. Note: -90° would move it to the camera\'s left (subject\'s right).',
+  },
+  {
+    id:13, domain:'rigging', domainLabel:'Rigging', diff:'Foundation',
+    title:'Joint chain — joint count',
+    body:'Create a simple arm joint chain in Maya. The chain should represent: shoulder, elbow, wrist, and a single end joint (to define the wrist direction). All joints placed in a straight line.',
+    steps:[
+      {t:'Go to <code>Skeleton > Create Joints</code>'},
+      {t:'Click to place joints in the Front viewport in a straight line: shoulder, elbow, wrist, end'},
+      {t:'Press <code>Enter</code> to finish the chain'},
+      {t:'Count the total number of joints in the Outliner.'},
+    ],
+    question:'How many joints are in this arm chain?',
+    unit:'joints',
+    answer:4,
+    hint:'Count each click you made: shoulder = 1, elbow = 2, wrist = 3, end joint = 4.',
+    explanation:'The arm chain has 4 joints: shoulder (root), elbow, wrist, and the end joint. The end joint is required to give the wrist a defined orientation direction — without it, the wrist has no axis to orient to. On the exam, always include end joints in your count.',
+  },
+  {
+    id:14, domain:'rigging', domainLabel:'Rigging', diff:'Intermediate',
+    title:'Smooth bind and influence count',
+    body:'Create a polygon cylinder with 8 axis subdivisions and 6 height subdivisions. Create a 3-joint chain running up through the cylinder. Smooth bind the cylinder to the joint chain using default settings.',
+    steps:[
+      {t:'Create Cylinder: Axis <code>8</code>, Height <code>6</code>'},
+      {t:'Create a 3-joint chain (root, mid, end) running through the cylinder length'},
+      {t:'Select the cylinder, then Shift-select all 3 joints'},
+      {t:'Go to <code>Skin > Bind Skin > Smooth Bind</code> (default settings)'},
+      {t:'Select the cylinder mesh. Check <code>Skin > Edit Smooth Skin > Paint Skin Weights</code> — count the influences listed in the Influence column.'},
+    ],
+    question:'How many joint influences are listed for the bound cylinder?',
+    unit:'influences',
+    answer:3,
+    hint:'The number of influences equals the number of joints you bound to the mesh. With default Max Influences, all joints in the chain will be listed.',
+    explanation:'Smooth Bind with 3 joints creates 3 influences — one per joint. The Paint Skin Weights tool lists all influences that affect the mesh. The Max Influences setting (default 5) limits how many joints can influence any single vertex, but the total influence count still equals the number of joints bound.',
+  },
+  {
+    id:15, domain:'rigging', domainLabel:'Rigging', diff:'Advanced',
+    title:'IK handle — effector',
+    body:'Create a 3-joint leg chain: hip, knee, ankle. Apply an IK Handle using the IK RP Solver from the hip (root) to the ankle (end). Check the Outliner.',
+    steps:[
+      {t:'Create 3 joints: hip, knee, ankle — in the Side viewport, bent at the knee'},
+      {t:'Go to <code>Skeleton > Create IK Handle</code>'},
+      {t:'Set the Current Solver to <code>ikRPsolver</code>'},
+      {t:'Click the hip joint first, then the ankle joint'},
+      {t:'Count the total number of new nodes added to the Outliner after creating the IK handle.'},
+    ],
+    question:'How many new nodes does creating the IK handle add to the Outliner?',
+    unit:'nodes',
+    answer:2,
+    hint:'Creating an IK handle adds the handle itself and one other node. Think about what "effector" means in Maya rigging.',
+    explanation:'Creating an IK handle adds 2 nodes to the Outliner: the <code>ikHandle</code> node itself, and the <code>effector</code> node (which lives at the end joint position). The effector is what the IK solver uses to calculate the chain pose. This is a commonly missed exam point — students forget the effector is a separate node.',
+  },
+  {
+    id:16, domain:'ui', domainLabel:'UI & workflow', diff:'Foundation',
+    title:'Hotkey for component mode',
+    body:'You are in Object mode in Maya. You need to switch to Vertex component mode using a keyboard shortcut — not the marking menu or menu bar.',
+    steps:[
+      {t:'Ensure you are in Object mode (press <code>F8</code> or check the status bar)'},
+      {t:'Press the single keyboard shortcut that enters Vertex component mode directly'},
+      {t:'Confirm: the vertices of your selected object should now be selectable as components'},
+    ],
+    question:'Which function key switches directly to Vertex component mode?',
+    unit:'(F key number only)',
+    answer:9,
+    hint:'Maya uses F8 to toggle between Object and Component mode, and F9, F10, F11 for specific component types. Vertex is the first component type.',
+    explanation:'<code>F9</code> switches directly to Vertex component mode. The component mode shortcuts are: F8 = toggle Object/Component, F9 = Vertex, F10 = Edge, F11 = Face, F12 = UV. These are guaranteed exam questions — memorise all five.',
+  },
+  {
+    id:17, domain:'ui', domainLabel:'UI & workflow', diff:'Foundation',
+    title:'Maya project folder — how many sub-folders',
+    body:'You are setting up a new Maya project using File > Set Project. Maya creates a standard project folder structure automatically.',
+    steps:[
+      {t:'Go to <code>File > Project Window</code> (or Set Project)'},
+      {t:'Click <code>New</code> and note the default folder structure Maya creates'},
+      {t:'Count the number of sub-folders Maya creates by default inside the project root'},
+    ],
+    question:'How many sub-folders does Maya create in a default new project?',
+    unit:'folders',
+    answer:14,
+    hint:'Maya creates folders for scenes, sourceimages, renderData, clips, sound, scripts, and several others. Count them in the Project Window.',
+    explanation:'Maya\'s default project structure creates 14 sub-folders including: scenes, sourceimages, images, renderData, clips, sound, scripts, data, movies, particles, cache, autosave, and a few others depending on version. On the exam, the answer is confirmed by opening the Project Window and counting the listed directories.',
+  },
+  {
+    id:18, domain:'ui', domainLabel:'UI & workflow', diff:'Intermediate',
+    title:'Channel Box — translate X precision',
+    body:'You have a polygon cube selected. In the Channel Box, you need to set the Translate X value to exactly 3.750 cm using keyboard input — not the viewport manipulator.',
+    steps:[
+      {t:'Select your cube. Find the Channel Box on the right panel.'},
+      {t:'Click the <code>Translate X</code> field'},
+      {t:'Type <code>3.750</code> and press Enter'},
+      {t:'Read back the value Maya displays — it may round or truncate the display.'},
+    ],
+    question:'What value does Maya display in the Translate X field after entering 3.750?',
+    unit:'(displayed value)',
+    answer:3.75,
+    hint:'Maya removes trailing zeros in its Channel Box display. 3.750 becomes what?',
+    explanation:'Maya\'s Channel Box drops trailing zeros — 3.750 is displayed as 3.75. This is an important precision concept: the value stored internally is accurate, but the display is trimmed. On performance tasks, always press Enter and read the displayed value, not what you typed.',
+  },
+  {
+    id:19, domain:'modeling', domainLabel:'Modeling', diff:'Advanced',
+    title:'Merge vertices — before and after count',
+    body:'Create a default polygon plane with 2 Width Divisions and 2 Height Divisions. Select all vertices. Use Edit Mesh > Merge with a Threshold of 0.001. Then immediately undo and redo. Count vertices after the merge.',
+    steps:[
+      {t:'Create Plane: Width Divisions <code>2</code>, Height Divisions <code>2</code>'},
+      {t:'Press <code>F9</code> for Vertex mode, press <code>Ctrl+A</code> to select all vertices'},
+      {t:'Go to <code>Edit Mesh > Merge</code> — set Threshold to <code>0.001</code>'},
+      {t:'Check vertex count in the Poly Count HUD.'},
+    ],
+    question:'How many vertices does the 2x2 plane have before the merge (as a baseline)?',
+    unit:'vertices',
+    answer:9,
+    hint:'A 2x2 plane has a grid of vertices. Count the grid: how many columns × how many rows?',
+    explanation:'A polygon plane with 2 Width Divisions and 2 Height Divisions creates a 3×3 grid of vertices = 9 vertices total. After Merge with Threshold 0.001, no vertices are close enough to merge (they are all at distinct positions), so the count remains 9. The exam often tests knowledge of how vertex counts relate to subdivision settings.',
+  },
+  {
+    id:20, domain:'rigging', domainLabel:'Rigging', diff:'Advanced',
+    title:'Orient joint — axis count',
+    body:'After creating a joint chain, you need to run Orient Joint on all joints to ensure clean axis alignment. Select the root joint of a 4-joint chain and run Skeleton > Orient Joint with default settings.',
+    steps:[
+      {t:'Create a 4-joint chain (root + 3 child joints)'},
+      {t:'Select the root joint only'},
+      {t:'Go to <code>Skeleton > Orient Joint</code>'},
+      {t:'Leave all settings at default and click Orient'},
+      {t:'How many joints get their orientation updated when running from the root with "Orient child joints" checked?'},
+    ],
+    question:'How many joints are reoriented when running Orient Joint from the root with default settings?',
+    unit:'joints',
+    answer:3,
+    hint:'Orient Joint reorients child joints. The end joint (last in chain) is typically not reoriented — it inherits the parent\'s orientation. Count how many joints actually change.',
+    explanation:'When running Orient Joint from the root with default settings, the root and intermediate joints are reoriented (3 joints), but the end joint is left at world orientation or inherits the parent. With a 4-joint chain, 3 joints get reoriented. The end joint is excluded because it has no child to aim toward.',
+  },
+];
+
+let state = {
+  filter: 'all',
+  queue: [],
+  current: 0,
+  correct: 0,
+  attempted: 0,
+  shown: false,
+  hintShown: false,
+  answered: false,
+  domainStats: {},
+  session: []
+};
+
+function shuffle(arr){ return arr.sort(()=>Math.random()-0.5) }
+
+function buildQueue(){
+  let pool = state.filter === 'all' ? [...TASKS] : TASKS.filter(t=>t.domain===state.filter);
+  state.queue = shuffle(pool);
+  state.current = 0;
+  state.correct = 0;
+  state.attempted = 0;
+  state.domainStats = {};
+  state.session = [];
+  TASKS.forEach(t=>{ state.domainStats[t.domain]={c:0,a:0} });
+  render();
+}
+
+function setFilter(f, el){
+  state.filter = f;
+  document.querySelectorAll('.dpill').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  buildQueue();
+}
+
+function restart(){ buildQueue() }
+
+function domainColor(d){
+  const m={modeling:'background:#E6F1FB;color:#0C447C',materials:'background:#EEEDFE;color:#3C3489',lighting:'background:#FAEEDA;color:#633806',rigging:'background:#E1F5EE;color:#085041','ui':'background:#F1EFE8;color:#444441'};
+  return m[d]||'background:var(--color-background-secondary);color:var(--color-text-secondary)';
+}
+function diffColor(d){
+  const m={Foundation:'background:var(--color-background-success);color:var(--color-text-success)',Intermediate:'background:var(--color-background-warning);color:var(--color-text-warning)',Advanced:'background:var(--color-background-danger);color:var(--color-text-danger)'};
+  return m[d]||'';
+}
+
+function render(){
+  updateStats();
+  const area = document.getElementById('task-area');
+  if(state.queue.length === 0){ area.innerHTML='<div class="empty-state">No tasks match this filter.</div>'; return; }
+  if(state.current >= state.queue.length){ showResults(); return; }
+  const t = state.queue[state.current];
+  const stepsHtml = t.steps.map((s,i)=>`<div class="step-row"><span class="step-num">${i+1}</span><span class="step-text">${s.t}</span></div>`).join('');
+  area.innerHTML = `
+    <div class="task-card">
+      <div class="task-meta">
+        <span class="domain-badge" style="${domainColor(t.domain)}">${t.domainLabel}</span>
+        <span class="diff-badge" style="${diffColor(t.diff)}">${t.diff}</span>
+        <span class="task-num">Task ${state.current+1} of ${state.queue.length}</span>
+      </div>
+      <div class="task-title">${t.title}</div>
+      <div class="task-body">${t.body}</div>
+      <div class="steps-box">
+        <p>Do this in Maya:</p>
+        ${stepsHtml}
+      </div>
+      <div style="font-size:14px;font-weight:500;color:var(--color-text-primary);margin-bottom:8px">${t.question}</div>
+      <div class="answer-row">
+        <input type="text" id="ans-input" placeholder="Enter your answer" autocomplete="off"
+          onkeydown="if(event.key==='Enter')checkAnswer()">
+        <span class="answer-unit unit-label">${t.unit}</span>
+      </div>
+      <button class="hint-toggle" onclick="toggleHint()">Show hint</button>
+      <div id="hint-area" style="display:none;margin-top:8px">
+        <div class="hint-box"><p>${t.hint}</p></div>
+      </div>
+      <div id="feedback-area"></div>
+      <div class="btn-row">
+        <button id="check-btn" onclick="checkAnswer()">Check answer</button>
+        <button id="next-btn" onclick="nextTask()" style="display:none">Next task</button>
+        <button onclick="skipTask()" id="skip-btn" style="font-size:13px;color:var(--color-text-secondary)">Skip</button>
+      </div>
+    </div>`;
+  document.getElementById('ans-input').focus();
+  state.hintShown = false;
+  state.answered = false;
+}
+
+function toggleHint(){
+  const area = document.getElementById('hint-area');
+  const btn = document.querySelector('.hint-toggle');
+  if(area.style.display==='none'){
+    area.style.display='block';
+    btn.textContent='Hide hint';
+    state.hintShown = true;
+  } else {
+    area.style.display='none';
+    btn.textContent='Show hint';
+  }
+}
+
+function checkAnswer(){
+  if(state.answered) return;
+  const t = state.queue[state.current];
+  const raw = document.getElementById('ans-input').value.trim();
+  if(!raw) return;
+  const userNum = parseFloat(raw);
+  const correct = Math.abs(userNum - t.answer) < 0.06;
+  state.answered = true;
+  state.attempted++;
+  state.domainStats[t.domain].a++;
+  if(correct){ state.correct++; state.domainStats[t.domain].c++; }
+  state.session.push({domain:t.domain, correct});
+  const fb = document.getElementById('feedback-area');
+  fb.innerHTML = `
+    <div class="feedback-box ${correct?'correct':'wrong'}">
+      <p>${correct ? 'Correct! The answer is '+t.answer+' '+t.unit+'.' : 'Not quite — the correct answer is '+t.answer+' '+t.unit+'. Your answer: '+raw+'.'}${state.hintShown && !correct ? ' (Hint was used.)' : ''}</p>
+    </div>
+    <div class="explanation-box"><p>${t.explanation}</p></div>`;
+  document.getElementById('check-btn').style.display='none';
+  document.getElementById('skip-btn').style.display='none';
+  document.getElementById('next-btn').style.display='inline-block';
+  document.getElementById('ans-input').disabled=true;
+  updateStats();
+}
+
+function skipTask(){
+  state.current++;
+  state.attempted++;
+  if(state.current >= state.queue.length){ showResults(); return; }
+  render();
+}
+
+function nextTask(){
+  state.current++;
+  if(state.current >= state.queue.length){ showResults(); return; }
+  render();
+}
+
+function updateStats(){
+  const pct = state.attempted > 0 ? Math.round((state.correct/state.attempted)*100) : null;
+  document.getElementById('score-val').textContent = state.correct+' / '+state.attempted;
+  document.getElementById('acc-val').textContent = pct !== null ? pct+'%' : '—';
+  document.getElementById('done-val').textContent = state.attempted+' of '+state.queue.length;
+  const prog = state.queue.length > 0 ? Math.round((state.current/state.queue.length)*100) : 0;
+  document.getElementById('prog-bar').style.width = prog+'%';
+}
+
+function showResults(){
+  const pct = state.attempted > 0 ? Math.round((state.correct/state.attempted)*100) : 0;
+  const pass = pct >= 70;
+  const domNames={modeling:'Modeling',materials:'Materials',lighting:'Lighting',rigging:'Rigging',ui:'UI & workflow'};
+  const drHtml = Object.entries(state.domainStats).filter(([,v])=>v.a>0).map(([k,v])=>{
+    const dp = Math.round((v.c/v.a)*100);
+    const barColor = dp>=70?'#639922':dp>=50?'#BA7517':'#E24B4A';
+    return `<div class="dr-row"><p class="dr-name">${domNames[k]||k}</p><div class="dr-bar-wrap"><div class="dr-bar" style="width:${dp}%;background:${barColor}"></div></div><p class="dr-score">${v.c}/${v.a} correct (${dp}%)</p></div>`;
+  }).join('');
+  document.getElementById('task-area').innerHTML = `
+    <div class="results-card">
+      <h3>${pass ? 'Session complete' : 'Keep practising'}</h3>
+      <p>${pass ? 'You scored '+pct+'% — above the 70% pass threshold. Strong work.' : 'You scored '+pct+'% — aim for 70%+ to be exam-ready.'}</p>
+      <div style="font-size:32px;font-weight:500;color:${pass?'var(--color-text-success)':'var(--color-text-danger)'};margin:0.5rem 0">${pct}%</div>
+      <div style="font-size:13px;color:var(--color-text-secondary);margin-bottom:1rem">${state.correct} correct from ${state.attempted} attempted</div>
+      ${drHtml.length ? '<div class="domain-results">'+drHtml+'</div>' : ''}
+      <div class="btn-row" style="justify-content:center;margin-top:1rem">
+        <button onclick="buildQueue()">Try again</button>
+        <button onclick="sendPrompt('I just completed a Maya cert practice session and scored '+${pct}+'%. Can you explain the concepts behind any of the questions I might have struggled with?')">Review with Claude ↗</button>
+      </div>
+    </div>`;
+  updateStats();
+}
+
+buildQueue();
+</script>

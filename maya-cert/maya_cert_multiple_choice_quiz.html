@@ -1,0 +1,402 @@
+
+<style>
+*{box-sizing:border-box}
+.qz{padding:1rem 0}
+.top-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:8px}
+.score-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:1rem}
+.stat{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:10px 12px}
+.stat-label{font-size:12px;color:var(--color-text-secondary);margin:0 0 2px}
+.stat-val{font-size:20px;font-weight:500;color:var(--color-text-primary);margin:0}
+.timer-bar-wrap{height:5px;background:var(--color-background-secondary);border-radius:3px;margin-bottom:1.25rem;overflow:hidden}
+.timer-bar{height:100%;border-radius:3px;transition:width 1s linear,background 0.5s}
+.q-card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1.25rem;margin-bottom:1rem}
+.q-meta{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.domain-badge{font-size:11px;font-weight:500;padding:3px 9px;border-radius:999px}
+.q-num{font-size:12px;color:var(--color-text-tertiary);margin-left:auto}
+.q-text{font-size:15px;font-weight:500;color:var(--color-text-primary);line-height:1.55;margin:0 0 1.1rem}
+.choices{display:flex;flex-direction:column;gap:8px}
+.choice-btn{display:flex;align-items:flex-start;gap:10px;text-align:left;width:100%;padding:11px 14px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:var(--color-background-primary);cursor:pointer;font-size:14px;color:var(--color-text-primary);line-height:1.5;transition:border-color 0.1s,background 0.1s}
+.choice-btn:hover:not([disabled]){background:var(--color-background-secondary);border-color:var(--color-border-primary)}
+.choice-btn .letter{min-width:22px;height:22px;border-radius:50%;background:var(--color-background-secondary);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;color:var(--color-text-secondary);margin-top:1px;flex-shrink:0}
+.choice-btn.selected .letter{background:var(--color-background-info);color:var(--color-text-info)}
+.choice-btn.correct{border-color:var(--color-border-success);background:var(--color-background-success)}
+.choice-btn.correct .letter{background:var(--color-background-success);color:var(--color-text-success)}
+.choice-btn.correct .choice-text{color:var(--color-text-success)}
+.choice-btn.wrong{border-color:var(--color-border-danger);background:var(--color-background-danger)}
+.choice-btn.wrong .letter{background:var(--color-background-danger);color:var(--color-text-danger)}
+.choice-btn.wrong .choice-text{color:var(--color-text-danger)}
+.choice-btn.reveal-correct{border-color:var(--color-border-success);background:var(--color-background-success)}
+.choice-btn.reveal-correct .letter{background:var(--color-background-success);color:var(--color-text-success)}
+.choice-btn.reveal-correct .choice-text{color:var(--color-text-success)}
+.choice-btn.dimmed{opacity:0.45}
+.explanation{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:11px 14px;margin-top:10px;font-size:13px;color:var(--color-text-secondary);line-height:1.6;display:none}
+.explanation code{font-family:var(--font-mono);font-size:12px;background:var(--color-background-tertiary);padding:1px 5px;border-radius:4px;color:var(--color-text-primary)}
+.btn-row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.prog-wrap{height:4px;background:var(--color-background-secondary);border-radius:2px;margin-bottom:1.1rem;overflow:hidden}
+.prog-fill{height:100%;background:var(--color-text-info);border-radius:2px;transition:width 0.3s}
+.mode-pills{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:1.1rem}
+.mpill{font-size:12px;font-weight:500;padding:5px 13px;border-radius:999px;cursor:pointer;border:0.5px solid var(--color-border-secondary);color:var(--color-text-secondary);background:var(--color-background-primary)}
+.mpill.active{background:var(--color-background-info);color:var(--color-text-info);border-color:var(--color-border-info)}
+.results-card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1.5rem}
+.results-card h3{font-size:18px;font-weight:500;margin:0 0 4px}
+.dr-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:1rem 0}
+.dr-box{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:10px 12px}
+.dr-name{font-size:12px;color:var(--color-text-secondary);margin:0 0 5px}
+.dr-bar-wrap{height:5px;background:var(--color-background-tertiary);border-radius:3px;overflow:hidden;margin-bottom:4px}
+.dr-bar{height:100%;border-radius:3px}
+.dr-score{font-size:13px;font-weight:500;color:var(--color-text-primary);margin:0}
+.missed-list{margin:1rem 0 0}
+.missed-item{border-top:0.5px solid var(--color-border-tertiary);padding:10px 0;font-size:13px;color:var(--color-text-secondary);line-height:1.5}
+.missed-item strong{color:var(--color-text-primary);font-weight:500;display:block;margin-bottom:2px}
+.empty-state{text-align:center;padding:2rem;color:var(--color-text-secondary);font-size:14px}
+</style>
+
+<h2 class="sr-only">Maya Certified User multiple choice quiz — timed exam simulation across all five domains</h2>
+
+<div class="qz">
+  <div class="top-bar">
+    <div>
+      <div style="font-size:16px;font-weight:500;color:var(--color-text-primary);margin:0 0 2px">Maya certified user — multiple choice quiz</div>
+      <div style="font-size:13px;color:var(--color-text-secondary)" id="sub-line">Choose a mode to begin</div>
+    </div>
+    <button onclick="showSetup()" style="font-size:13px" id="restart-btn">New quiz</button>
+  </div>
+  <div id="app-area"></div>
+</div>
+
+<script>
+const QUESTIONS = [
+  {id:1,domain:'ui',dl:'UI & workflow',q:'Which keyboard shortcut toggles between Object mode and Component mode in Maya?',choices:['F7','F8','F9','F10'],correct:1,exp:'<code>F8</code> toggles between Object and Component mode. F9, F10, and F11 switch to Vertex, Edge, and Face component modes respectively.'},
+  {id:2,domain:'ui',dl:'UI & workflow',q:'Where in the Maya interface would you find the Translate X, Rotate Y, and Scale Z values for a selected object?',choices:['The Attribute Editor','The Channel Box','The Outliner','The Tool Settings panel'],correct:1,exp:'The Channel Box displays and lets you edit transform values (Translate, Rotate, Scale) and other attribute values for the selected object. The Attribute Editor shows all attributes but is more detailed and less focused on quick editing.'},
+  {id:3,domain:'ui',dl:'UI & workflow',q:'What does pressing the spacebar do when the cursor is over a Maya viewport?',choices:['Plays the animation timeline','Opens the Hotbox','Maximises that viewport panel to full screen','Toggles shading modes'],correct:2,exp:'Pressing spacebar while hovering over a viewport maximises it to fill the window. Pressing spacebar again returns to the four-panel layout. The Hotbox is accessed by holding spacebar, not tapping it.'},
+  {id:4,domain:'ui',dl:'UI & workflow',q:'Which panel displays the scene hierarchy showing parent-child relationships between objects?',choices:['The Hypershade','The Attribute Editor','The Outliner','The Node Editor'],correct:2,exp:'The Outliner shows the scene hierarchy as a tree of nodes. You can parent/unparent objects, rename them, and navigate the scene structure from here.'},
+  {id:5,domain:'ui',dl:'UI & workflow',q:'What is the purpose of the Maya project folder structure?',choices:['To store Maya licence files','To organise scene, texture, and render files so Maya can locate them automatically','To cache GPU memory for faster playback','To back up scene files to the cloud'],correct:1,exp:'The Maya project folder organises your work into sub-folders (scenes, sourceimages, images, renderData, etc.) so Maya can automatically locate textures, render outputs, and other dependencies using relative paths.'},
+  {id:6,domain:'modeling',dl:'Modeling',q:'What is the primary advantage of using quads (four-sided polygons) over triangles in character models?',choices:['Quads render faster in Arnold','Quads deform more predictably during rigging and animation','Quads use less memory than triangles','Quads are required by all game engines'],correct:1,exp:'Quads deform predictably during skinning and animation because their edge loops follow the natural flow of muscles and joints. Triangles can cause unpredictable pinching when deformed. For rendering and game engines, quads are typically converted to triangles at render time anyway.'},
+  {id:7,domain:'modeling',dl:'Modeling',q:'Which tool in Maya adds an edge loop that runs continuously around a mesh following the existing edge flow?',choices:['Multi-Cut tool','Bevel tool','Extrude Edge','Insert Edge Loop tool'],correct:3,exp:'The Insert Edge Loop tool (also accessible via Multi-Cut with Ctrl held) adds a complete loop of edges that follows the existing topology around the mesh. The Multi-Cut tool is used for free-form cuts that do not necessarily form a complete loop.'},
+  {id:8,domain:'modeling',dl:'Modeling',q:'What does "Freeze Transformations" do to a selected object?',choices:['Locks the object so it cannot be moved','Resets Translate, Rotate, and Scale values to their defaults while keeping the object in place','Deletes construction history','Applies the current material permanently'],correct:1,exp:'Freeze Transformations resets the Translate, Rotate, and Scale channel values to 0, 0, 0 and 1, 1, 1 respectively while the object stays in its current world-space position. This is essential before rigging or exporting.'},
+  {id:9,domain:'modeling',dl:'Modeling',q:'What type of geometry is most problematic in a mesh intended for subdivision or animation?',choices:['Quads with even edge loops','N-gons (polygons with more than 4 sides)','Triangles at the pole of a sphere','Bevelled hard edges'],correct:1,exp:'N-gons (5+ sided polygons) cause unpredictable results when subdivided and can create shading errors and rigging artifacts. They should be eliminated from any mesh that will be subdivided, animated, or exported to game engines.'},
+  {id:10,domain:'modeling',dl:'Modeling',q:'Which operation would you use to create an opening (like a window hole) in a wall mesh cleanly without Boolean operations?',choices:['Subdivide faces then delete','Extrude face inward then delete the face, then use Bridge to connect edge loops','Merge vertices at the hole location','Use the Bevel tool on the wall face'],correct:1,exp:'The clean technique is to use Multi-Cut to define the window shape, then delete the inner face, then use Edit Mesh > Bridge if needed to maintain clean topology. This avoids the messy topology that Boolean Difference typically creates.'},
+  {id:11,domain:'modeling',dl:'Modeling',q:'What does the "Delete Construction History" operation remove from a mesh?',choices:['All keyframe animation data','The record of modelling operations applied to the mesh','The UV map coordinates','The material assignments'],correct:1,exp:'Construction History (also called "input nodes") records every modelling operation applied to a mesh. Deleting it cleans up the node graph, reduces file size, and prevents rigging issues caused by history nodes re-evaluating unexpectedly.'},
+  {id:12,domain:'modeling',dl:'Modeling',q:'In UV mapping, what does a checkerboard texture applied to a mesh reveal?',choices:['The polygon count','Areas of UV stretching, compression, or misalignment','The normal direction of each face','The weight paint values'],correct:1,exp:'A checkerboard (or checker) texture applied via the UV Editor reveals stretching (distorted squares), compression (squares too small), and misalignment. Even, undistorted checker squares indicate good UVs.'},
+  {id:13,domain:'modeling',dl:'Modeling',q:'Which UV projection type is most appropriate for a cylindrical object like a bottle or a column?',choices:['Planar','Spherical','Cylindrical','Automatic'],correct:2,exp:'Cylindrical projection wraps the UV map around the object like a label on a can, making it ideal for tubes, bottles, columns, and similar objects. Planar would distort the top and bottom caps significantly.'},
+  {id:14,domain:'modeling',dl:'Modeling',q:'What is "edge flow" in the context of character modelling?',choices:['The direction polygons face outward from the mesh','The arrangement of edge loops that follows the natural contours and muscle groups of a character','The speed at which edges render in the viewport','The number of edges per polygon'],correct:1,exp:'Edge flow refers to the arrangement and direction of edge loops around a character mesh. Good edge flow follows muscle groups and joint locations, enabling clean deformation during animation. Poor edge flow causes pinching and collapsing in animated areas.'},
+  {id:15,domain:'materials',dl:'Materials',q:'In Arnold, which shader type is the industry-standard physically based shader that supports metalness, roughness, and transmission in a single node?',choices:['Lambert','Blinn','Phong','aiStandardSurface'],correct:3,exp:'The aiStandardSurface (Arnold Standard Surface) is a physically based shader that consolidates diffuse, specular, metalness, roughness, transmission, emission, and subsurface scattering into a single node. Lambert, Blinn, and Phong are older non-physically-based shaders.'},
+  {id:16,domain:'materials',dl:'Materials',q:'What is the correct Arnold shader workflow to apply a normal map to a surface?',choices:['Connect the File texture directly to Normal Camera','Connect File texture to aiNormalMap, then connect aiNormalMap to Normal Camera','Connect File texture to Bump Depth, then to Normal Camera','Normal maps are not supported in Arnold'],correct:1,exp:'Normal maps in Arnold require an aiNormalMap utility node between the File texture and the Normal Camera input. This node handles the conversion from tangent-space normal data to the correct camera-space normal. Connecting a file directly to Normal Camera will produce incorrect results.'},
+  {id:17,domain:'materials',dl:'Materials',q:'What roughness value in an Arnold Standard Surface shader would produce a mirror-like perfectly reflective metallic surface?',choices:['1.0','0.5','0.0','0.8'],correct:2,exp:'A roughness value of 0.0 produces a perfectly smooth, mirror-like surface with no scattering of reflections. A value of 1.0 is fully rough/matte. For metals, set Metalness to 1 and Roughness to 0 for a polished metal, or increase roughness for brushed/satin finishes.'},
+  {id:18,domain:'materials',dl:'Materials',q:'Why must roughness and metalness texture maps be loaded with a "Raw" or linear colour space in Maya/Arnold?',choices:['Raw files are smaller and render faster','These maps store data values, not colours — loading them as sRGB would alter the data with gamma correction','Arnold only supports raw files for PBR maps','It prevents texture tiling artifacts'],correct:1,exp:'Roughness and metalness maps store data values (0.0–1.0) rather than perceptual colour information. If loaded as sRGB, Maya applies gamma correction which alters the data. They must be set to Raw/linear so the values reach the shader unmodified.'},
+  {id:19,domain:'materials',dl:'Materials',q:'What does the Transmission attribute on an Arnold Standard Surface control?',choices:['How much light the object emits','How much light passes through the object (transparency/refraction)','The colour of the object\'s shadow','The amount of subsurface scattering'],correct:1,exp:'The Transmission attribute controls how much light passes through the material, enabling glass, water, and other transparent effects. When Transmission Weight is 1.0, the object is fully transparent. The IOR attribute then controls the degree of light bending (refraction).'},
+  {id:20,domain:'materials',dl:'Materials',q:'In the Hypershade, what does connecting a File texture node\'s "Out Color" to the "Base Color" of an aiStandardSurface do?',choices:['Applies the texture as a bump map','Uses the texture image as the diffuse/albedo colour of the shader','Sets the texture as the background environment','Bakes the texture into the mesh geometry'],correct:1,exp:'Connecting a File texture\'s Out Color to Base Color applies the image as the diffuse colour (albedo) of the surface. This is the most fundamental shading connection — the texture defines what colour the surface appears in diffuse lighting.'},
+  {id:21,domain:'lighting',dl:'Lighting',q:'In a standard three-point lighting setup, what is the primary purpose of the rim (back) light?',choices:['To illuminate the background','To fill in shadow areas on the opposite side from the key light','To separate the subject from the background by creating a bright outline on their edge','To simulate ambient skylight'],correct:2,exp:'The rim (or back) light is positioned behind the subject and aimed at their edge, creating a bright outline that visually separates them from the background. Without it, dark-clothed subjects can disappear into dark backgrounds.'},
+  {id:22,domain:'lighting',dl:'Lighting',q:'Which Maya/Arnold light type emits parallel rays from an infinite distance, simulating sunlight?',choices:['Point light','Area light','Spot light','Directional light'],correct:3,exp:'A Directional light emits parallel rays as if the source is infinitely far away — it has direction but no position in the scene. This makes it ideal for simulating sunlight. Point lights radiate in all directions from a single point; area lights emit from a surface.'},
+  {id:23,domain:'lighting',dl:'Lighting',q:'What Kelvin colour temperature value corresponds approximately to a warm tungsten household light bulb?',choices:['6500K','5500K','2700K','4000K'],correct:2,exp:'Tungsten (incandescent) bulbs emit light at approximately 2700K — a warm orange-yellow colour. 5500K is neutral noon sunlight, 6500K is overcast sky (cool blue-white), and 4000K is a cool white LED.'},
+  {id:24,domain:'lighting',dl:'Lighting',q:'In Arnold, what does raising the Camera (AA) samples value from 3 to 6 do to the total rays per pixel?',choices:['Doubles the rays (6 to 12)','Quadruples the rays (9 to 36)','Triples the rays (3 to 9)','Has no effect on ray count'],correct:1,exp:'Camera (AA) samples work on a squared scale — the total rays per pixel equals the AA value squared. AA 3 = 9 rays; AA 6 = 36 rays. Going from 3 to 6 therefore quadruples the ray count and roughly quadruples render time.'},
+  {id:25,domain:'lighting',dl:'Lighting',q:'What is the purpose of an HDRI (High Dynamic Range Image) connected to a SkyDome Light in Arnold?',choices:['To create a flat background colour','To provide environment-based lighting and realistic reflections from a 360° panoramic image','To generate caustics from glass objects','To set the frame rate for the render'],correct:1,exp:'An HDRI connected to a SkyDome Light provides Image-Based Lighting (IBL) — the panoramic image drives both diffuse illumination and specular reflections throughout the scene, giving physically accurate environment lighting without manually placing multiple lights.'},
+  {id:26,domain:'lighting',dl:'Lighting',q:'When rendering in Arnold, what is the recommended order of operations to reduce noise most efficiently?',choices:['Raise Camera AA samples first, then raise per-light samples','Raise per-light samples first, enable adaptive sampling, then raise AA samples last','Enable the denoiser only — no other changes needed','Reduce geometry complexity to lower noise'],correct:1,exp:'The correct hierarchy: (1) raise per-light samples for shadow noise, (2) enable adaptive sampling so Arnold auto-targets noisy areas, (3) enable the denoiser, and finally (4) raise Camera AA samples only if needed. Raising AA first is wasteful and expensive.'},
+  {id:27,domain:'rigging',dl:'Rigging',q:'What is the difference between Forward Kinematics (FK) and Inverse Kinematics (IK) in character rigging?',choices:['FK moves bones from root to tip; IK moves from tip to root by placing an end goal','FK is used for legs only; IK is used for arms only','FK requires a skeleton; IK works on mesh geometry directly','There is no functional difference — they produce identical results'],correct:0,exp:'FK is the natural hierarchy — rotating a parent joint moves all children with it (root to tip). IK inverts this: you place a goal at the end of the chain (e.g. the wrist) and the solver calculates all the joint rotations needed to reach it. FK is preferred for arcing arm swings; IK for planted feet.'},
+  {id:28,domain:'rigging',dl:'Rigging',q:'After binding a mesh to a skeleton with Smooth Bind, which tool allows you to control how much each joint influences each vertex?',choices:['The Weight Editor or Paint Skin Weights tool','The Deformer Manager','The Attribute Editor on the mesh','The Graph Editor'],correct:0,exp:'The Paint Skin Weights tool (and the Weight Editor) allows artists to paint and numerically adjust the influence each joint has on each vertex. Good skin weights are essential for realistic joint deformation — poor weights cause pinching and collapsing.'},
+  {id:29,domain:'rigging',dl:'Rigging',q:'What does the "end joint" at the tip of a joint chain define?',choices:['The joint that IK solvers cannot reach','The orientation axis direction of the last deforming joint','The joint where the mesh is detached','The joint with the highest skin weight value'],correct:1,exp:'The end joint itself does not deform the mesh — it exists purely to give the last deforming joint a direction to point toward, establishing its local axis orientation. Without an end joint, the last joint has an undefined orientation.'},
+  {id:30,domain:'rigging',dl:'Rigging',q:'When creating an IK RP Solver handle, what is the purpose of the pole vector constraint?',choices:['It locks the chain so it cannot move','It controls which direction the middle joint (e.g. knee or elbow) bends','It sets the maximum stretch amount of the chain','It determines the IK blend value between FK and IK'],correct:1,exp:'A pole vector constraint points the middle joint of an IK chain toward a target object (e.g. a pole vector control at the knee). Without it, the knee or elbow can rotate unpredictably — the pole vector pins it to a consistent bending direction controlled by the animator.'},
+];
+
+const DOMAIN_WEIGHTS = {ui:0.15,modeling:0.30,materials:0.20,lighting:0.15,rigging:0.20};
+const DOMAIN_LABELS = {ui:'UI & workflow',modeling:'Modeling',materials:'Materials',lighting:'Lighting',rigging:'Rigging'};
+const DOMAIN_COLORS = {
+  ui:'background:#F1EFE8;color:#444441',
+  modeling:'background:#E6F1FB;color:#0C447C',
+  materials:'background:#EEEDFE;color:#3C3489',
+  lighting:'background:#FAEEDA;color:#633806',
+  rigging:'background:#E1F5EE;color:#085041'
+};
+
+let state = {
+  mode: null, // 'full' | 'quick' | 'domain'
+  domainFilter: null,
+  queue: [],
+  current: 0,
+  selected: null,
+  answered: false,
+  correct: 0,
+  attempted: 0,
+  domainStats: {},
+  missed: [],
+  timerSeconds: 0,
+  timerMax: 0,
+  timerInterval: null,
+  quizStarted: false,
+  elapsedInterval: null,
+  elapsed: 0,
+};
+
+function shuffle(arr){return [...arr].sort(()=>Math.random()-0.5)}
+
+function buildQueue(mode, domainFilter){
+  state.mode = mode;
+  state.domainFilter = domainFilter || null;
+  state.current = 0;
+  state.correct = 0;
+  state.attempted = 0;
+  state.selected = null;
+  state.answered = false;
+  state.missed = [];
+  state.domainStats = {};
+  Object.keys(DOMAIN_LABELS).forEach(d=>{state.domainStats[d]={c:0,a:0}});
+  clearInterval(state.timerInterval);
+  clearInterval(state.elapsedInterval);
+  state.elapsed = 0;
+
+  let pool;
+  if(domainFilter){
+    pool = shuffle(QUESTIONS.filter(q=>q.domain===domainFilter));
+    state.queue = pool.slice(0,10);
+    state.timerSeconds = 0;
+    state.timerMax = 0;
+  } else if(mode==='full'){
+    const byDomain = {};
+    Object.keys(DOMAIN_WEIGHTS).forEach(d=>{byDomain[d]=shuffle(QUESTIONS.filter(q=>q.domain===d))});
+    state.queue = [];
+    const total = 30;
+    Object.entries(DOMAIN_WEIGHTS).forEach(([d,w])=>{
+      const n = Math.round(total * w);
+      state.queue.push(...byDomain[d].slice(0,n));
+    });
+    state.queue = shuffle(state.queue);
+    state.timerSeconds = 50 * 60;
+    state.timerMax = 50 * 60;
+  } else {
+    pool = shuffle(QUESTIONS);
+    state.queue = pool.slice(0,15);
+    state.timerSeconds = 0;
+    state.timerMax = 0;
+  }
+
+  if(state.timerMax > 0){
+    state.timerInterval = setInterval(()=>{
+      state.timerSeconds = Math.max(0, state.timerSeconds - 1);
+      updateTimerBar();
+      if(state.timerSeconds <= 0){
+        clearInterval(state.timerInterval);
+        showResults(true);
+      }
+    }, 1000);
+  }
+
+  state.elapsedInterval = setInterval(()=>{ state.elapsed++; }, 1000);
+  renderQuestion();
+}
+
+function showSetup(){
+  clearInterval(state.timerInterval);
+  clearInterval(state.elapsedInterval);
+  const area = document.getElementById('app-area');
+  area.innerHTML = `
+    <div style="font-size:14px;font-weight:500;color:var(--color-text-primary);margin-bottom:10px">Choose a quiz mode:</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:1rem">
+      <div onclick="startMode('full',null)" style="cursor:pointer;background:var(--color-background-primary);border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-lg);padding:1rem">
+        <div style="font-size:14px;font-weight:500;color:var(--color-text-primary);margin-bottom:4px">Full exam simulation</div>
+        <div style="font-size:12px;color:var(--color-text-secondary);margin-bottom:8px">30 questions · 50-minute timer · weighted to match real exam domains</div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap">
+          <span style="font-size:11px;background:var(--color-background-warning);color:var(--color-text-warning);padding:2px 8px;border-radius:999px">Timed</span>
+          <span style="font-size:11px;background:var(--color-background-secondary);color:var(--color-text-secondary);padding:2px 8px;border-radius:999px">All domains</span>
+        </div>
+      </div>
+      <div onclick="startMode('quick',null)" style="cursor:pointer;background:var(--color-background-primary);border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-lg);padding:1rem">
+        <div style="font-size:14px;font-weight:500;color:var(--color-text-primary);margin-bottom:4px">Quick practice</div>
+        <div style="font-size:12px;color:var(--color-text-secondary);margin-bottom:8px">15 questions · no timer · instant feedback after each answer</div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap">
+          <span style="font-size:11px;background:var(--color-background-success);color:var(--color-text-success);padding:2px 8px;border-radius:999px">No timer</span>
+          <span style="font-size:11px;background:var(--color-background-secondary);color:var(--color-text-secondary);padding:2px 8px;border-radius:999px">Mixed domains</span>
+        </div>
+      </div>
+    </div>
+    <div style="font-size:13px;font-weight:500;color:var(--color-text-secondary);margin-bottom:8px">Or drill a single domain:</div>
+    <div style="display:flex;gap:7px;flex-wrap:wrap">
+      ${Object.entries(DOMAIN_LABELS).map(([k,v])=>`<button onclick="startMode('domain','${k}')" style="font-size:13px;padding:6px 14px">${v}</button>`).join('')}
+    </div>`;
+  document.getElementById('sub-line').textContent = 'Choose a mode to begin';
+  updateStats(0,0,0,0,'—');
+  resetTimerBar();
+}
+
+function startMode(mode, domain){
+  document.getElementById('sub-line').textContent =
+    mode==='full' ? '30 questions · 50-minute timer' :
+    mode==='quick' ? '15 questions · no timer' :
+    `${DOMAIN_LABELS[domain]} domain · 10 questions`;
+  buildQueue(mode, domain);
+}
+
+function updateTimerBar(){
+  const bar = document.getElementById('timer-bar');
+  if(!bar) return;
+  const pct = state.timerMax > 0 ? (state.timerSeconds / state.timerMax) * 100 : 100;
+  bar.style.width = Math.round(pct)+'%';
+  bar.style.background = pct > 40 ? 'var(--color-text-info)' : pct > 15 ? 'var(--color-text-warning)' : 'var(--color-text-danger)';
+  const el = document.getElementById('timer-stat');
+  if(el && state.timerMax > 0){
+    const m = Math.floor(state.timerSeconds/60);
+    const s = state.timerSeconds % 60;
+    el.textContent = m+':'+(s<10?'0':'')+s;
+  }
+}
+
+function resetTimerBar(){
+  const bar = document.getElementById('timer-bar');
+  if(bar){bar.style.width='100%';bar.style.background='var(--color-text-info)';}
+}
+
+function updateStats(correct,attempted,total,elapsed,acc){
+  document.getElementById('sv-correct').textContent = correct+' / '+attempted;
+  document.getElementById('sv-acc').textContent = acc;
+  document.getElementById('sv-done').textContent = total;
+  const m=Math.floor(elapsed/60), s=elapsed%60;
+  document.getElementById('sv-time').textContent = m+':'+(s<10?'0':'')+s;
+}
+
+function renderQuestion(){
+  updateStats(state.correct, state.attempted, state.queue.length, state.elapsed,
+    state.attempted>0 ? Math.round(state.correct/state.attempted*100)+'%' : '—');
+  const area = document.getElementById('app-area');
+  if(state.current >= state.queue.length){ showResults(false); return; }
+  const q = state.queue[state.current];
+  const prog = Math.round((state.current / state.queue.length)*100);
+  const letters = ['A','B','C','D'];
+  const choicesHtml = q.choices.map((c,i)=>`
+    <button class="choice-btn" id="choice-${i}" onclick="selectChoice(${i})">
+      <span class="letter">${letters[i]}</span>
+      <span class="choice-text">${c}</span>
+    </button>`).join('');
+
+  const timerHtml = state.timerMax > 0
+    ? `<div class="timer-bar-wrap"><div class="timer-bar" id="timer-bar" style="width:${Math.round(state.timerSeconds/state.timerMax*100)}%;background:var(--color-text-info)"></div></div>`
+    : `<div class="prog-wrap"><div class="prog-fill" style="width:${prog}%"></div></div>`;
+
+  area.innerHTML = `
+    ${timerHtml}
+    <div class="q-card">
+      <div class="q-meta">
+        <span class="domain-badge" style="${DOMAIN_COLORS[q.domain]}">${q.dl}</span>
+        <span class="q-num">Question ${state.current+1} of ${state.queue.length}</span>
+      </div>
+      <div class="q-text">${q.q}</div>
+      <div class="choices">${choicesHtml}</div>
+      <div class="explanation" id="exp-box">${q.exp}</div>
+      <div class="btn-row">
+        <button id="submit-btn" onclick="submitAnswer()" disabled>Confirm answer</button>
+        <button id="next-btn" onclick="nextQuestion()" style="display:none">Next question</button>
+        ${state.mode!=='full' ? '' : ''}
+      </div>
+    </div>`;
+
+  state.selected = null;
+  state.answered = false;
+  updateTimerBar();
+}
+
+function selectChoice(i){
+  if(state.answered) return;
+  state.selected = i;
+  document.querySelectorAll('.choice-btn').forEach((b,idx)=>{
+    b.classList.toggle('selected', idx===i);
+    const ltr = b.querySelector('.letter');
+    ltr.style.background = idx===i ? 'var(--color-background-info)' : '';
+    ltr.style.color = idx===i ? 'var(--color-text-info)' : '';
+  });
+  document.getElementById('submit-btn').disabled = false;
+}
+
+function submitAnswer(){
+  if(state.answered || state.selected === null) return;
+  state.answered = true;
+  const q = state.queue[state.current];
+  const correct = state.selected === q.correct;
+  state.attempted++;
+  state.domainStats[q.domain].a++;
+  if(correct){ state.correct++; state.domainStats[q.domain].c++; }
+  else { state.missed.push({q:q.q, correct:q.choices[q.correct], yours:q.choices[state.selected], domain:q.dl}); }
+
+  document.querySelectorAll('.choice-btn').forEach((b,idx)=>{
+    b.disabled = true;
+    b.classList.remove('selected');
+    const ltr = b.querySelector('.letter');
+    ltr.style.background=''; ltr.style.color='';
+    if(idx === q.correct){
+      b.classList.add(correct && idx===state.selected ? 'correct' : 'reveal-correct');
+    } else if(idx === state.selected && !correct){
+      b.classList.add('wrong');
+    } else {
+      b.classList.add('dimmed');
+    }
+  });
+
+  const exp = document.getElementById('exp-box');
+  if(exp) exp.style.display = 'block';
+  document.getElementById('submit-btn').style.display = 'none';
+  document.getElementById('next-btn').style.display = 'inline-block';
+
+  updateStats(state.correct, state.attempted, state.queue.length, state.elapsed,
+    Math.round(state.correct/state.attempted*100)+'%');
+}
+
+function nextQuestion(){
+  state.current++;
+  renderQuestion();
+}
+
+function showResults(timedOut){
+  clearInterval(state.timerInterval);
+  clearInterval(state.elapsedInterval);
+  const pct = state.attempted > 0 ? Math.round(state.correct/state.attempted*100) : 0;
+  const pass = pct >= 70;
+  const m=Math.floor(state.elapsed/60), s=state.elapsed%60;
+  const timeStr = m+':'+(s<10?'0':'')+s;
+
+  const drHtml = Object.entries(state.domainStats).filter(([,v])=>v.a>0).map(([k,v])=>{
+    const dp = v.a>0?Math.round(v.c/v.a*100):0;
+    const bc = dp>=70?'#639922':dp>=50?'#BA7517':'#E24B4A';
+    return `<div class="dr-box"><p class="dr-name">${DOMAIN_LABELS[k]}</p><div class="dr-bar-wrap"><div class="dr-bar" style="width:${dp}%;background:${bc}"></div></div><p class="dr-score">${v.c}/${v.a} · ${dp}%</p></div>`;
+  }).join('');
+
+  const missedHtml = state.missed.slice(0,5).map(m=>`
+    <div class="missed-item">
+      <strong>${m.domain}: ${m.q}</strong>
+      Correct: ${m.correct}<br>Your answer: ${m.yours}
+    </div>`).join('');
+
+  const area = document.getElementById('app-area');
+  area.innerHTML = `
+    <div class="results-card">
+      <h3>${timedOut ? 'Time is up' : pass ? 'Quiz complete' : 'Quiz complete'}</h3>
+      <p style="font-size:13px;color:var(--color-text-secondary);margin:0 0 1rem">${state.correct} correct from ${state.attempted} questions · time: ${timeStr}</p>
+      <div style="display:flex;align-items:baseline;gap:10px;margin-bottom:4px">
+        <span style="font-size:40px;font-weight:500;color:${pass?'var(--color-text-success)':'var(--color-text-danger)'}">${pct}%</span>
+        <span style="font-size:14px;color:${pass?'var(--color-text-success)':'var(--color-text-danger)'};">${pass?'Pass — above 70% threshold':'Below 70% pass threshold'}</span>
+      </div>
+      <div style="height:5px;background:var(--color-background-secondary);border-radius:3px;margin-bottom:1.25rem;overflow:hidden">
+        <div style="width:${pct}%;height:100%;background:${pass?'#639922':'#E24B4A'};border-radius:3px"></div>
+      </div>
+      ${drHtml ? '<div style="font-size:13px;font-weight:500;color:var(--color-text-secondary);margin-bottom:6px">Results by domain:</div><div class="dr-grid">'+drHtml+'</div>' : ''}
+      ${state.missed.length>0 ? '<div style="font-size:13px;font-weight:500;color:var(--color-text-secondary);margin-top:1rem">Missed questions (first '+Math.min(5,state.missed.length)+'):</div><div class="missed-list">'+missedHtml+'</div>' : ''}
+      <div style="display:flex;gap:8px;margin-top:1.25rem;flex-wrap:wrap">
+        <button onclick="showSetup()">New quiz</button>
+        <button onclick="sendPrompt('I just completed a Maya certified user multiple choice quiz and scored ${pct}%. My weakest domains were: ' + Object.entries(${JSON.stringify(state.domainStats)}).filter(([,v])=>v.a>0&&Math.round(v.c/v.a*100)<70).map(([k,v])=>k+' ('+Math.round(v.c/v.a*100)+'%)').join(', ') + '. Can you quiz me further on those topics and explain the concepts I am missing?')">Get more help ↗</button>
+      </div>
+    </div>`;
+  updateStats(state.correct, state.attempted, state.queue.length, state.elapsed,
+    Math.round(state.correct/state.attempted*100)+'%');
+}
+
+document.getElementById('app-area').innerHTML = `
+  <div id="score-strip-outer" style="display:none"></div>`;
+
+const scoreHtml = `
+  <div class="score-strip">
+    <div class="stat"><p class="stat-label">Score</p><p class="stat-val" id="sv-correct">— / —</p></div>
+    <div class="stat"><p class="stat-label">Accuracy</p><p class="stat-val" id="sv-acc">—</p></div>
+    <div class="stat"><p class="stat-label">Questions</p><p class="stat-val" id="sv-done">—</p></div>
+    <div class="stat"><p class="stat-label" id="timer-label">Time</p><p class="stat-val" id="sv-time" style="font-family:var(--font-mono);font-size:18px">0:00</p></div>
+  </div>`;
+
+document.querySelector('.qz').insertAdjacentHTML('afterbegin', scoreHtml);
+
+showSetup();
+</script>
